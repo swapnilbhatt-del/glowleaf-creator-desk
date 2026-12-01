@@ -31,57 +31,66 @@ export async function checkInbox(
   let handled = 0;
   try {
     await client.connect();
-    const lock = await client.getMailboxLock("INBOX", { readOnly: true });
-    try {
-      const since = new Date(Date.now() - 14 * 86400000);
-      const uids = await client.search({ since, subject: "INV-" }, { uid: true });
-      if (uids && uids.length) {
-        // Newest 200 at most, oldest first so a conversation is replayed in order.
-        const list = uids.slice(-200);
-        const msgs: { id: string; from: string; subject: string; date: Date; source: Buffer }[] = [];
-        for await (const m of client.fetch(list, { envelope: true, source: true, internalDate: true }, { uid: true })) {
+    // Gmail's "All Mail" covers the inbox, every tab and archived mail; Spam is separate.
+    const boxes = await client.list();
+    const all = boxes.find((b) => b.specialUse === "\\All")?.path;
+    const junk = boxes.find((b) => b.specialUse === "\\Junk")?.path;
+    const paths = [all ?? "INBOX", ...(junk ? [junk] : [])];
+    const since = new Date(Date.now() - 14 * 86400000);
+    const msgs: { id: string; from: string; subject: string; date: Date; source: Buffer }[] = [];
+    for (const path of paths) {
+      const lock = await client.getMailboxLock(path, { readOnly: true });
+      try {
+        const uids = await client.search({ since, subject: "INV-" }, { uid: true });
+        if (!uids || !uids.length) continue;
+        // Newest 200 per folder at most.
+        for await (const m of client.fetch(uids.slice(-200), { envelope: true, source: true, internalDate: true }, { uid: true })) {
           const from = m.envelope?.from?.[0]?.address?.toLowerCase() ?? "";
           if (!from || from === user.toLowerCase() || !m.source) continue; // our own sent copies
           const date = m.internalDate instanceof Date ? m.internalDate : new Date(m.internalDate ?? Date.now());
-          msgs.push({ id: m.envelope?.messageId || `uid-${m.uid}-${date.getTime()}`, from, subject: m.envelope?.subject ?? "", date, source: m.source });
+          msgs.push({ id: m.envelope?.messageId || `uid-${path}-${m.uid}`, from, subject: m.envelope?.subject ?? "", date, source: m.source });
         }
-        msgs.sort((a, b) => a.date.getTime() - b.date.getTime());
-
-        const ids = msgs.map((m) => m.id);
-        const seen = ids.length
-          ? new Set((must(await db().from("inbound_seen").select("message_id").in("message_id", ids)) as { message_id: string }[]).map((r) => r.message_id))
-          : new Set<string>();
-
-        for (const m of msgs) {
-          if (seen.has(m.id)) continue;
-          checked++;
-          // Claim the email first so two checks can't both act on it.
-          const won = must(
-            await db()
-              .from("inbound_seen")
-              .upsert({ message_id: m.id, from_email: m.from, subject: m.subject.slice(0, 300), received_at: m.date.toISOString() }, { onConflict: "message_id", ignoreDuplicates: true })
-              .select("message_id"),
-          ) as unknown[];
-          if (!won.length) continue;
-
-          const invitationId = await matchInvitation(m.from, m.subject, m.date);
-          if (!invitationId) {
-            await db().from("inbound_seen").update({ outcome: "no matching invitation" }).eq("message_id", m.id);
-            continue;
-          }
-          const parsed = await simpleParser(m.source);
-          const text = stripQuoted(parsed.text ?? "");
-          if (!text) {
-            await db().from("inbound_seen").update({ invitation_id: invitationId, outcome: "empty reply" }).eq("message_id", m.id);
-            continue;
-          }
-          const r = await handle(invitationId, text.slice(0, 5000), m.from);
-          await db().from("inbound_seen").update({ invitation_id: invitationId, outcome: r.decision.slice(0, 300) }).eq("message_id", m.id);
-          handled++;
-        }
+      } finally {
+        lock.release();
       }
-    } finally {
-      lock.release();
+    }
+    // Oldest first so a conversation is replayed in order; one entry per email.
+    msgs.sort((a, b) => a.date.getTime() - b.date.getTime());
+    const uniq = new Map(msgs.map((m) => [m.id, m]));
+    msgs.length = 0;
+    msgs.push(...uniq.values());
+
+    const ids = msgs.map((m) => m.id);
+    const seen = ids.length
+      ? new Set((must(await db().from("inbound_seen").select("message_id").in("message_id", ids)) as { message_id: string }[]).map((r) => r.message_id))
+      : new Set<string>();
+
+    for (const m of msgs) {
+      if (seen.has(m.id)) continue;
+      checked++;
+      // Claim the email first so two checks can't both act on it.
+      const won = must(
+        await db()
+          .from("inbound_seen")
+          .upsert({ message_id: m.id, from_email: m.from, subject: m.subject.slice(0, 300), received_at: m.date.toISOString() }, { onConflict: "message_id", ignoreDuplicates: true })
+          .select("message_id"),
+      ) as unknown[];
+      if (!won.length) continue;
+
+      const invitationId = await matchInvitation(m.from, m.subject, m.date);
+      if (!invitationId) {
+        await db().from("inbound_seen").update({ outcome: "no matching invitation" }).eq("message_id", m.id);
+        continue;
+      }
+      const parsed = await simpleParser(m.source);
+      const text = stripQuoted(parsed.text ?? "");
+      if (!text) {
+        await db().from("inbound_seen").update({ invitation_id: invitationId, outcome: "empty reply" }).eq("message_id", m.id);
+        continue;
+      }
+      const r = await handle(invitationId, text.slice(0, 5000), m.from);
+      await db().from("inbound_seen").update({ invitation_id: invitationId, outcome: r.decision.slice(0, 300) }).eq("message_id", m.id);
+      handled++;
     }
     await client.logout();
     await db().from("settings").update({ inbox_status: handled ? `Read ${handled} new repl${handled === 1 ? "y" : "ies"}` : "No new replies" }).eq("id", 1);
