@@ -77,3 +77,18 @@ begin
     execute format('create policy "desk server access" on public.%I for all to anon, authenticated using (true) with check (true)', t);
   end loop;
 end $$;
+
+-- Settings: inbox polling status
+alter table public.settings add column if not exists inbox_checked_at timestamptz;
+alter table public.settings add column if not exists inbox_status text;
+alter table public.settings drop constraint if exists settings_email_mode_check;
+alter table public.settings add constraint settings_email_mode_check check (email_mode in ('record','resend','smtp'));
+
+-- Emails already read from the Gmail inbox, so each reply is handled once
+create table public.inbound_seen (
+  message_id text primary key, from_email text, subject text,
+  invitation_id uuid references public.invitations(id) on delete set null,
+  outcome text, received_at timestamptz, created_at timestamptz not null default now()
+);
+alter table public.inbound_seen enable row level security;
+create policy "desk server access" on public.inbound_seen for all to anon, authenticated using (true) with check (true);

@@ -2,6 +2,7 @@ import { db, must } from "./db";
 import * as E from "./emails";
 import { dateFull, duration, inr, STATUS_LABEL } from "./format";
 import { appUrl, getSettings, sendEmail } from "./mailer";
+import { checkInbox } from "./inbox";
 import { parseReply } from "./parse";
 import type { Campaign, Creator, Invitation, InvitationWithCreator, ParsedReply, Settings } from "./types";
 import { TERMINAL } from "./types";
@@ -360,6 +361,8 @@ export async function controlCampaign(campaignId: string, action: ControlAction,
 
 /** Sends due reminders, closes silent creators, and wraps up finished campaigns. Safe to call often. */
 export async function tick() {
+  // Read new creator replies first, so a reply that just arrived beats its reminder.
+  const inbox = await checkInbox(handleReply);
   const settings = await getSettings();
   const running = must(await db().from("campaigns").select("*").eq("status", "running")) as Campaign[];
   let reminders = 0;
@@ -404,7 +407,7 @@ export async function tick() {
     }
     await maybeClose(campaign.id, settings);
   }
-  return { campaigns: running.length, reminders, closedSilent };
+  return { campaigns: running.length, reminders, closedSilent, inbox };
 }
 
 async function maybeClose(campaignId: string, settings: Settings) {

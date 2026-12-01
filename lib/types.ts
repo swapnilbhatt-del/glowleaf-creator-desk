@@ -16,6 +16,8 @@ export interface Settings {
   from_address: string;
   demo_redirect: string | null;
   inbound_domain: string | null;
+  inbox_checked_at: string | null;
+  inbox_status: string | null;
   updated_at: string;
 }
 

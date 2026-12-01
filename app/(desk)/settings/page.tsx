@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { Settings } from "@/lib/types";
 import { useJson, useToast } from "@/components/ui";
+import { ago } from "@/lib/format";
 
 type S = Settings & { ai: boolean; resendKey: boolean; gmail: string | null };
 
@@ -106,6 +107,15 @@ export default function SettingsPage() {
             <input id="inb" className="input" placeholder="replies.yourdomain.com" value={f.inbound_domain ?? ""} onChange={(e) => set({ inbound_domain: e.target.value })} />
             <span className="hint">Creators reply to reply+token@this-domain, so replies match their thread even if the subject changes. Point the domain’s inbound webhook at /api/inbound.</span>
           </div>
+          {f.gmail && (
+            <div className="field">
+              <label>Replies from your Gmail inbox</label>
+              <span className="hint">
+                Every minute the desk reads creator replies to its emails in {f.gmail.replace(/^.*</, "").replace(">", "")}, and continues each negotiation on its own. Your emails stay unread and untouched.
+                {f.inbox_checked_at ? ` Last checked ${ago(f.inbox_checked_at)}: ${f.inbox_status ?? "ok"}.` : " Not checked yet."}
+              </span>
+            </div>
+          )}
           <div className="field">
             <label>Reading replies</label>
             <span className="hint">{f.ai ? "Claude reads each reply (ANTHROPIC_API_KEY is set), with keyword rules as the fallback." : "Keyword rules read each reply. Add ANTHROPIC_API_KEY on the server to have Claude read them."}</span>

@@ -60,6 +60,9 @@ Supabase `pg_cron` calls `GET /api/tick` every minute to send reminders and clos
 
 ### Inbound replies
 
+With Gmail sending, the every-minute check also reads the Gmail inbox (IMAP, same app password, opened read-only) for replies whose subject carries an `[INV-xxx]` tag from a creator on your lists, and continues each negotiation automatically. Each email is handled once (tracked in `inbound_seen`). IMAP must be enabled for the Google account.
+
+Alternatively, 
 Point an inbound-email webhook (Resend inbound, Cloudflare Email Workers, etc.) at `POST /api/inbound` with JSON containing `to`, `from`, `subject` and `text`. Replies are matched by the `reply+token@your-domain` address, or by the `[INV-xxx]` subject tag plus the sender.
 
 ## Access
