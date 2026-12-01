@@ -8,6 +8,7 @@ import type { InvitationWithCreator } from "@/lib/types";
 import { Avatar, BUCKETS, download, Icon, Ring, Status, STATUS_COLOR, useJson, useToast } from "@/components/ui";
 import CreatorDrawer from "@/components/CreatorDrawer";
 import DecisionForm from "@/components/DecisionForm";
+import { summaryLine } from "@/lib/summary";
 import CampaignControls from "@/components/CampaignControls";
 
 const ORDER: Record<string, number> = { needs_you: 0, in_conversation: 1, invited: 1, confirmed: 2, declined: 3, no_response: 4 };
@@ -40,12 +41,12 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
 
   const copySummary = async () => {
     const lines = [
+      ...[...invs].sort((a, b) => a.invite_code.localeCompare(b.invite_code)).map(summaryLine),
+      "",
       `${c.name}: ${accounted}/${total} accounted for`,
       `Deals locked: ${deals.length} of ${total} (${pct(total ? deals.length / total : 0)})`,
       `Committed spend: ${inr(spend)} of ${inr(ceiling)} approved`,
       `Needs your decision: ${waiting.length}`,
-      "",
-      ...invs.map((i) => `${i.invite_code} ${i.creator.name}: ${STATUS_LABEL[i.status]}${i.agreed_fee ? ` at ${inr(i.agreed_fee)}` : ""}. ${i.reason ?? ""}`),
     ];
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
@@ -205,7 +206,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
           <section className="card card-pad">
             <div className="card-h"><h3>Campaign brief</h3></div>
             <dl className="kv">
-              <dt>Product</dt><dd>{c.name}</dd>
+              <dt>Product</dt><dd>{c.product ?? c.name}</dd>
               <dt>Creators invited</dt><dd className="num">{total}</dd>
               <dt>Deliverables</dt><dd>{c.deliverables}</dd>
               <dt>Post by</dt><dd>{dateShort(c.post_deadline)}</dd>

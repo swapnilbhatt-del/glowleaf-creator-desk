@@ -5,6 +5,7 @@ const SIGNOFF = "Warm regards,\nGlowleaf Partnerships\nGlowleaf Skincare, Mumbai
 
 interface Ctx {
   code: string;
+  product?: string | null;
   creatorName: string;
   campaign: string;
   deliverables: string;
@@ -14,6 +15,7 @@ interface Ctx {
 function brief(c: Ctx, feeLine?: string) {
   return [
     `Campaign: ${c.campaign}`,
+    ...(c.product && c.product !== c.campaign ? [`Product: ${c.product}`] : []),
     `What we'd need: ${c.deliverables}`,
     `Post by: ${dateFull(c.deadline)}`,
     ...(feeLine ? [feeLine] : []),
@@ -234,7 +236,7 @@ export function escalation(
 ): Email {
   return {
     kind: "escalation",
-    subject: `[${c.code}] ESCALATION: ${c.creatorName} needs your decision`,
+    subject: `[${c.code}] ESCALATION [${c.code}]: ${c.creatorName} needs your decision`,
     body: `${c.creatorName} (${c.creatorEmail}) replied to the ${c.campaign} invitation with something the brief doesn't cover.
 
 Why this needs you: ${why}

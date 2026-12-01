@@ -92,3 +92,6 @@ create table public.inbound_seen (
 );
 alter table public.inbound_seen enable row level security;
 create policy "desk server access" on public.inbound_seen for all to anon, authenticated using (true) with check (true);
+
+-- Optional product per campaign
+alter table public.campaigns add column if not exists product text;

@@ -3,6 +3,7 @@ import * as E from "./emails";
 import { dateFull, duration, inr, STATUS_LABEL } from "./format";
 import { appUrl, getSettings, sendEmail } from "./mailer";
 import { checkInbox } from "./inbox";
+import { summaryLine } from "./summary";
 import { parseReply } from "./parse";
 import type { Campaign, Creator, Invitation, InvitationWithCreator, ParsedReply, Settings } from "./types";
 import { TERMINAL } from "./types";
@@ -16,6 +17,7 @@ function ctx(c: Campaign, inv: Invitation, cr: Creator) {
     code: inv.invite_code,
     creatorName: cr.name,
     campaign: c.name,
+    product: c.product,
     deliverables: c.deliverables,
     deadline: c.post_deadline,
   };
@@ -49,6 +51,7 @@ export interface UploadCreator {
 
 export interface UploadCampaign {
   name: string;
+  product: string | null;
   deliverables: string;
   post_deadline: string;
   manager_email: string;
@@ -95,6 +98,7 @@ export async function startCampaigns(creators: UploadCreator[], campaigns: Uploa
         .from("campaigns")
         .insert({
           name: camp.name,
+          product: camp.product,
           deliverables: camp.deliverables,
           post_deadline: camp.post_deadline,
           manager_email: camp.manager_email,
@@ -195,7 +199,8 @@ export async function handleReply(invitationId: string, text: string, from: stri
     return reason;
   };
   const keepTalking = async (patch: Partial<Invitation>, reason: string) => {
-    await updateInvitation(inv.id, { ...patch, status: "in_conversation", reason, last_outbound_at: now, reminder_sent_at: null });
+    // The waiting clock restarts, but a creator only ever gets one reminder.
+    await updateInvitation(inv.id, { ...patch, status: "in_conversation", reason, last_outbound_at: now });
     await logEvent(campaign.id, inv.id, `${cr.name}: ${reason}`);
     return reason;
   };
@@ -283,7 +288,7 @@ export async function decide(invitationId: string, action: DecideAction, feeIn: 
     // Back into negotiation: the usual rules (counter, reminder, close) apply from here.
     await updateInvitation(inv.id, {
       status: "in_conversation", offer: fee, pending_fee: fee, escalation_terms: null, reason,
-      last_outbound_at: now, reminder_sent_at: null, closed_at: null,
+      last_outbound_at: now, closed_at: null,
     });
     if (campaign.status === "closed") {
       must(await db().from("campaigns").update({ status: "running", closed_at: null }).eq("id", campaign.id));
@@ -359,6 +364,18 @@ export async function controlCampaign(campaignId: string, action: ControlAction,
 
 // ---------------------------------------------------------------- timers
 
+/**
+ * A creator gets one reminder in total. Once it has been sent, silence closes the invite:
+ * close_minutes after the reminder, or, if the reminder was used earlier in the conversation,
+ * reminder + close minutes after our latest email.
+ */
+function silentLongEnough(inv: Invitation, campaign: Campaign, now: number) {
+  const reminded = new Date(inv.reminder_sent_at!).getTime();
+  const lastOut = inv.last_outbound_at ? new Date(inv.last_outbound_at).getTime() : 0;
+  if (reminded >= lastOut) return now - reminded >= campaign.close_minutes * 60000;
+  return now - lastOut >= (campaign.reminder_minutes + campaign.close_minutes) * 60000;
+}
+
 /** Sends due reminders, closes silent creators, and wraps up finished campaigns. Safe to call often. */
 export async function tick() {
   // Read new creator replies first, so a reply that just arrived beats its reminder.
@@ -391,7 +408,8 @@ export async function tick() {
         });
         await logEvent(campaign.id, inv.id, `Reminder sent to ${inv.creator.name}`);
         reminders++;
-      } else if (inv.reminder_sent_at && now - new Date(inv.reminder_sent_at).getTime() >= campaign.close_minutes * 60000) {
+      } else if (inv.reminder_sent_at && silentLongEnough(inv, campaign, now)) {
+        // The one reminder was either sent in this round, or already used earlier in the conversation.
         const claimed = must(
           await db()
             .from("invitations")
@@ -430,7 +448,7 @@ async function maybeClose(campaignId: string, settings: Settings) {
     campaignId,
     invitationId: null,
     to: campaign.manager_email,
-    email: { kind: "summary", subject: `${updated ? "Updated creator" : "Creator"} outreach summary: ${campaign.name}`, body: summaryText(campaign, invs) },
+    email: { kind: "summary", subject: "Creator outreach summary", body: (updated ? "Updated: a creator came back into the conversation after the first summary.\n\n" : "") + summaryText(campaign, invs) },
     emailMode: campaign.email_mode,
     settings,
   });
@@ -446,8 +464,10 @@ export function summaryText(campaign: Campaign, invs: InvitationWithCreator[]): 
     `- ${i.creator.name} (${i.invite_code}): ${STATUS_LABEL[i.status]}${i.agreed_fee ? ` at ${inr(i.agreed_fee)}` : ""}. ${i.reason ?? ""}`.trim();
   const section = (title: string, list: InvitationWithCreator[]) => (list.length ? `\n${title} (${list.length})\n${list.map(line).join("\n")}\n` : "");
   const took = campaign.closed_at ? duration(new Date(campaign.closed_at).getTime() - new Date(campaign.created_at).getTime()) : null;
-  return `${campaign.name}: creator outreach summary
+  const sorted = [...invs].sort((a, b) => a.invite_code.localeCompare(b.invite_code));
+  return `${sorted.map(summaryLine).join("\n")}
 
+${campaign.name}${campaign.product && campaign.product !== campaign.name ? ` (${campaign.product})` : ""}
 Deliverables: ${campaign.deliverables}
 Post by: ${dateFull(campaign.post_deadline)}
 ${took ? `Every creator accounted for in ${took}.\n` : ""}

@@ -143,6 +143,7 @@ export async function parseWorkbook(buf: ArrayBuffer): Promise<ParseResult> {
     const code = cellText(r.get("creator_id"));
     const camp = cellText(r.get("campaign"));
     const deliv = cellText(r.get("deliverables"));
+    const product = cellText(r.get("product")) || null;
     const deadline = toDate(r.get("post_deadline"));
     const mgr = cellText(r.get("manager_email")).toLowerCase();
     if (!id) errors.push(`${at}: invite_id is empty.`);
@@ -158,8 +159,9 @@ export async function parseWorkbook(buf: ArrayBuffer): Promise<ParseResult> {
     if (!camp) continue;
     const g = groups.get(camp);
     if (!g) {
-      groups.set(camp, { name: camp, deliverables: deliv, post_deadline: deadline ?? today, manager_email: mgr, invites: [{ invite_code: id, creator_code: code }] });
+      groups.set(camp, { name: camp, product, deliverables: deliv, post_deadline: deadline ?? today, manager_email: mgr, invites: [{ invite_code: id, creator_code: code }] });
     } else {
+      if (g.product !== product) errors.push(`${at}: product differs from earlier rows of ${camp}.`);
       if (g.deliverables !== deliv) errors.push(`${at}: deliverables differ from earlier rows of ${camp}.`);
       if (g.post_deadline !== deadline) errors.push(`${at}: post_deadline differs from earlier rows of ${camp}.`);
       if (g.manager_email !== mgr) errors.push(`${at}: manager_email differs from earlier rows of ${camp}.`);
@@ -177,10 +179,10 @@ export async function templateWorkbook(): Promise<Buffer> {
   c.addRow(["CR-001", "Riya Kapoor", "riya@example.com", "Skincare", 10000, 14000, "@riyaglowdiary", 64000, 2.6, 30000, "Bengaluru"]);
   c.addRow(["CR-002", "Arjun Mehta", "arjun@example.com", "Grooming", 8000, 11000, "@arjungrooms", 41000, 3.1, 18000, "Mumbai"]);
   const i = wb.addWorksheet("Invitations");
-  i.addRow(["invite_id", "creator_id", "campaign", "deliverables", "post_deadline", "manager_email"]);
+  i.addRow(["invite_id", "creator_id", "campaign", "product", "deliverables", "post_deadline", "manager_email"]);
   const d = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-  i.addRow(["INV-001", "CR-001", "Glow Serum Launch", "1 Reel and 2 Stories", d, "manager@example.com"]);
-  i.addRow(["INV-002", "CR-002", "Glow Serum Launch", "1 Reel and 2 Stories", d, "manager@example.com"]);
+  i.addRow(["INV-001", "CR-001", "Glow Serum Launch", "Vitamin C Glow Serum", "1 Reel and 2 Stories", d, "manager@example.com"]);
+  i.addRow(["INV-002", "CR-002", "Glow Serum Launch", "Vitamin C Glow Serum", "1 Reel and 2 Stories", d, "manager@example.com"]);
   for (const ws of [c, i]) {
     ws.getRow(1).font = { bold: true };
     ws.columns.forEach((col) => (col.width = 18));

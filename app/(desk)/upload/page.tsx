@@ -9,6 +9,7 @@ const RULES = [
   ["Creators", "handle, followers, engagement_rate, avg_views, city", "Optional, feeds Find creators"],
   ["Invitations", "invite_id, creator_id", "Creator must be on the Creators sheet"],
   ["Invitations", "campaign, deliverables, post_deadline", "Deadline can't be in the past"],
+  ["Invitations", "product", "Optional; shown in every email"],
   ["Invitations", "manager_email", "Where escalations and the summary go"],
 ];
 
