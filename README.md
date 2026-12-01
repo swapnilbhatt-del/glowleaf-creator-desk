@@ -19,6 +19,11 @@ Next.js 16 on Vercel, Supabase Postgres, optional Claude for reading replies and
 7. Silence gets one reminder, then the invite is marked no response (timing under **Timing and email**).
 8. When every creator is accounted for, the manager gets one summary email.
 
+### Pause and close
+
+- **Pause reminders** stops reminders and no-response closing. Replies are still answered. **Resume** restarts the waiting clock from that moment, so nobody gets an instant reminder.
+- **Close now** ends every invite still in conversation (marked "Closed early by you"), optionally emails those creators that the campaign has closed, and sends the summary. Confirmed deals and decisions waiting on you are left as they are.
+
 ## Screens
 
 - **Campaigns**: live dashboard per campaign with outcomes, fee positions, decisions waiting on you, the email log and a "reply as creator" box for testing without real email.

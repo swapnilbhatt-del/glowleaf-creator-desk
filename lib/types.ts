@@ -44,7 +44,8 @@ export interface Campaign {
   post_deadline: string;
   manager_email: string;
   source_file: string | null;
-  status: "running" | "closed";
+  status: "running" | "paused" | "closed";
+  paused_at: string | null;
   reminder_minutes: number;
   close_minutes: number;
   email_mode: string;

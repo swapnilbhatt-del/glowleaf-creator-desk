@@ -296,6 +296,66 @@ export async function decide(invitationId: string, action: DecideAction, feeIn: 
 
 export class DeskError extends Error {}
 
+// ---------------------------------------------------------------- pause / resume / close now
+
+export type ControlAction = "pause" | "resume" | "close";
+
+/**
+ * Pause stops reminders and no-response closing (replies are still answered).
+ * Resume restarts the waiting clock for open invites so nobody gets an instant reminder.
+ * Close now ends every open invite, optionally telling those creators, and sends the summary.
+ */
+export async function controlCampaign(campaignId: string, action: ControlAction, notify: boolean) {
+  const settings = await getSettings();
+  const campaign = must(await db().from("campaigns").select("*").eq("id", campaignId).maybeSingle()) as Campaign | null;
+  if (!campaign) throw new DeskError("Campaign not found.");
+  if (campaign.status === "closed") throw new DeskError("This campaign is already closed.");
+  const now = new Date().toISOString();
+
+  if (action === "pause") {
+    if (campaign.status === "paused") throw new DeskError("Already paused.");
+    must(await db().from("campaigns").update({ status: "paused", paused_at: now }).eq("id", campaignId).eq("status", "running"));
+    await logEvent(campaignId, null, "You paused reminders");
+    return { status: "paused" };
+  }
+
+  const open = must(
+    await db().from("invitations").select("*, creator:creators(*)").eq("campaign_id", campaignId).in("status", ["invited", "in_conversation"]),
+  ) as InvitationWithCreator[];
+
+  if (action === "resume") {
+    if (campaign.status !== "paused") throw new DeskError("This campaign isn't paused.");
+    for (const inv of open) {
+      // Restart whichever clock was running: before the reminder, or after it.
+      const patch = inv.reminder_sent_at ? { reminder_sent_at: now } : { last_outbound_at: now };
+      await updateInvitation(inv.id, patch);
+    }
+    must(await db().from("campaigns").update({ status: "running", paused_at: null }).eq("id", campaignId).eq("status", "paused"));
+    await logEvent(campaignId, null, `You resumed reminders; waiting clock restarted for ${open.length} open invite${open.length === 1 ? "" : "s"}`);
+    return { status: "running" };
+  }
+
+  // close now
+  for (const inv of open) {
+    if (notify && !inv.creator.do_not_email) {
+      await sendEmail({
+        campaignId,
+        invitationId: inv.id,
+        to: inv.creator.email,
+        email: E.campaignClosed(ctx(campaign, inv, inv.creator)),
+        emailMode: campaign.email_mode,
+        replyToken: inv.reply_token,
+        settings,
+      });
+    }
+    await updateInvitation(inv.id, { status: "no_response", reason: "Campaign closed early by you", closed_at: now, pending_fee: null });
+    await logEvent(campaignId, inv.id, `${inv.creator.name}: Campaign closed early by you${notify ? "; told the creator" : ""}`);
+  }
+  await logEvent(campaignId, null, `You closed the campaign early (${open.length} open invite${open.length === 1 ? "" : "s"} ended)`);
+  await maybeClose(campaignId, settings);
+  return { status: "closed", ended: open.length };
+}
+
 // ---------------------------------------------------------------- timers
 
 /** Sends due reminders, closes silent creators, and wraps up finished campaigns. Safe to call often. */
@@ -354,7 +414,12 @@ async function maybeClose(campaignId: string, settings: Settings) {
   const updated = !!before.summary_sent_at;
   const nowIso = new Date().toISOString();
   const claimed = must(
-    await db().from("campaigns").update({ status: "closed", closed_at: nowIso, summary_sent_at: nowIso }).eq("id", campaignId).eq("status", "running").select("*"),
+    await db()
+      .from("campaigns")
+      .update({ status: "closed", closed_at: nowIso, summary_sent_at: nowIso, paused_at: null })
+      .eq("id", campaignId)
+      .in("status", ["running", "paused"])
+      .select("*"),
   ) as Campaign[];
   if (!claimed.length) return;
   const campaign = claimed[0]!;

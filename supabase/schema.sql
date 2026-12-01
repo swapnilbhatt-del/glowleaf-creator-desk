@@ -25,7 +25,7 @@ create table public.creators (
 create table public.campaigns (
   id uuid primary key default gen_random_uuid(),
   name text not null, deliverables text not null, post_deadline date not null, manager_email text not null,
-  source_file text, status text not null default 'running' check (status in ('running','closed')),
+  source_file text, status text not null default 'running' check (status in ('running','paused','closed')), paused_at timestamptz,
   reminder_minutes int not null default 2, close_minutes int not null default 2, email_mode text not null default 'record',
   is_sample boolean not null default false, created_at timestamptz not null default now(),
   closed_at timestamptz, summary_sent_at timestamptz

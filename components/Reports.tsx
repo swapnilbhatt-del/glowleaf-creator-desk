@@ -175,7 +175,7 @@ function Campaigns({ d }: { d: ReportData }) {
               {d.campaigns.map((r) => (
                 <tr key={r.campaign.id} className="click" onClick={() => (location.href = `/campaigns/${r.campaign.id}`)}>
                   <td><b>{r.campaign.name}</b><div className="muted small">{dateLong(r.campaign.created_at)}{r.campaign.is_sample ? " · Sample" : ""}</div></td>
-                  <td><span className={`chip ${r.campaign.status === "closed" ? "" : "st-in_conversation"}`}>{r.campaign.status === "closed" ? "Closed" : "Running"}</span></td>
+                  <td><span className={`chip ${r.campaign.status === "closed" ? "" : r.campaign.status === "paused" ? "st-needs_you" : "st-in_conversation"}`}>{r.campaign.status === "closed" ? "Closed" : r.campaign.status === "paused" ? "Paused" : "Running"}</span></td>
                   <td className="r num">{r.invites}</td>
                   <td className="r num">{r.locked}</td>
                   <td className="r num">{pct(r.conversion)}</td>

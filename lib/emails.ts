@@ -211,6 +211,21 @@ ${SIGNOFF}`,
   };
 }
 
+/** The manager closed the campaign before this creator finished. */
+export function campaignClosed(c: Ctx): Email {
+  return {
+    kind: "closed",
+    subject: `[${c.code}] ${c.campaign} is now closed`,
+    body: `Hi ${firstName(c.creatorName)},
+
+Thank you for your time. We've now closed the creator list for ${c.campaign}, so we won't be able to take this collaboration forward this time.
+
+We'd love to work together on a future campaign.
+
+${SIGNOFF}`,
+  };
+}
+
 export function escalation(
   c: Ctx & { creatorEmail: string; standard: number; max: number; offer: number },
   why: string,

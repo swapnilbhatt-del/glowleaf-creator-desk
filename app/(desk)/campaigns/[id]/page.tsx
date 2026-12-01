@@ -8,6 +8,7 @@ import type { InvitationWithCreator } from "@/lib/types";
 import { Avatar, BUCKETS, download, Icon, Ring, Status, STATUS_COLOR, useJson, useToast } from "@/components/ui";
 import CreatorDrawer from "@/components/CreatorDrawer";
 import DecisionForm from "@/components/DecisionForm";
+import CampaignControls from "@/components/CampaignControls";
 
 const ORDER: Record<string, number> = { needs_you: 0, in_conversation: 1, invited: 1, confirmed: 2, declined: 3, no_response: 4 };
 
@@ -68,7 +69,8 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
         <div className="muted small">
           {c.is_sample ? "Sample campaign · " : ""}Uploaded {dateTime(c.created_at)} from {c.source_file ?? "a list"}
         </div>
-        <div className="row">
+        <div className="row wrap">
+          <CampaignControls campaign={c} open={counts.in_conversation!} onDone={(m) => { reload(); toast(m); }} />
           <button className="btn" onClick={copySummary}>{Icon.copy}Copy summary</button>
           <button className="btn" onClick={exportCsv}>{Icon.download}Export CSV</button>
         </div>
@@ -77,11 +79,13 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
       <section className="hero" aria-label="Campaign overview">
         <div>
           <div className="tag">
-            <span className="chip">{c.status === "closed" ? "Closed" : "Running"}</span>
+            <span className="chip">{c.status === "closed" ? "Closed" : c.status === "paused" ? "Paused" : "Running"}</span>
             <span style={{ opacity: 0.8 }}>
               {c.status === "closed" && c.closed_at
                 ? `Every creator accounted for in ${duration(new Date(c.closed_at).getTime() - new Date(c.created_at).getTime())}`
-                : `${total - accounted} still in conversation`}
+                : c.status === "paused"
+                  ? `Reminders paused ${ago(c.paused_at)}; replies are still answered`
+                  : `${total - accounted} still in conversation`}
             </span>
           </div>
           <h1>{c.name}</h1>

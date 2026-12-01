@@ -100,7 +100,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                     <span className="muted num">{total}</span>
                   </div>
                   <div className="s">
-                    {dateTime(c.created_at)}, {c.status === "closed" ? "closed" : "running"}
+                    {dateTime(c.created_at)}, {c.status}
                     {c.is_sample ? ", sample" : ""}
                   </div>
                   <div className="seg">

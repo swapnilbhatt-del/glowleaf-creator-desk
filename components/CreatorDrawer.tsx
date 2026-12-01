@@ -16,6 +16,7 @@ const KIND_LABEL: Record<string, string> = {
   clarify: "Clarification",
   holding: "Holding reply",
   offer: "Your offer without the extra terms",
+  closed: "Campaign closed notice",
   escalation: "Escalation to manager",
   reply: "Creator reply",
 };
