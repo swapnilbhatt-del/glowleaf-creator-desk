@@ -212,7 +212,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
               <dt>Source file</dt><dd style={{ wordBreak: "break-all" }}>{c.source_file ?? "–"}</dd>
               <dt>Uploaded</dt><dd>{dateTime(c.created_at)}</dd>
               <dt>Reminder after</dt><dd>{duration(c.reminder_minutes * 60000)}</dd>
-              <dt>Email mode</dt><dd>{c.email_mode === "resend" ? "Send through Resend" : "Record only"}</dd>
+              <dt>Email mode</dt><dd>{c.email_mode === "resend" ? "Send through Resend" : c.email_mode === "smtp" ? "Send through Gmail" : "Record only"}</dd>
             </dl>
           </section>
           <section className="card card-pad" aria-label="Live activity">

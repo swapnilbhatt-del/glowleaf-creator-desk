@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { Settings } from "@/lib/types";
 import { useJson, useToast } from "@/components/ui";
 
-type S = Settings & { ai: boolean; resendKey: boolean };
+type S = Settings & { ai: boolean; resendKey: boolean; gmail: string | null };
 
 const PRESETS = [
   { name: "Demo", r: 2, c: 2, d: "Reminder after 2 min, closed 2 min later. For walkthroughs." },
@@ -70,17 +70,22 @@ export default function SettingsPage() {
       </section>
 
       <section className="card card-pad">
-        <div className="card-h"><h3>Sending</h3><span className="chip">{f.email_mode === "resend" ? "Send through Resend" : "Record only"}</span></div>
+        <div className="card-h"><h3>Sending</h3><span className="chip">{f.email_mode === "resend" ? "Send through Resend" : f.email_mode === "smtp" ? "Send through Gmail" : "Record only"}</span></div>
         <div className="stack" style={{ gap: 14 }}>
           <div className="field">
             <label>Email mode</label>
             <div className="pills">
               <button className={f.email_mode === "record" ? "on" : ""} onClick={() => set({ email_mode: "record" })}>Record only</button>
+              <button className={f.email_mode === "smtp" ? "on" : ""} onClick={() => set({ email_mode: "smtp" })}>Send through Gmail</button>
               <button className={f.email_mode === "resend" ? "on" : ""} onClick={() => set({ email_mode: "resend" })}>Send through Resend</button>
             </div>
             <span className="hint">
               {f.email_mode === "record"
                 ? "Record only: nothing leaves, every email shows in the dashboard."
+                : f.email_mode === "smtp"
+                  ? f.gmail
+                    ? `Emails go to every creator on your lists from ${f.gmail}. Creators reply to that inbox. Gmail allows about 500 emails a day.`
+                    : "Gmail settings (SMTP_USER, SMTP_PASSWORD) aren't set on the server yet, so sends will be logged as failed."
                 : f.resendKey
                   ? "Emails are delivered through Resend and also shown in the dashboard."
                   : "RESEND_API_KEY isn't set on the server yet, so sends will be logged as failed."}
@@ -89,7 +94,7 @@ export default function SettingsPage() {
           <div className="field">
             <label htmlFor="from">From address</label>
             <input id="from" className="input" value={f.from_address} onChange={(e) => set({ from_address: e.target.value })} />
-            <span className="hint">Resend test mode allows only onboarding@resend.dev until your domain is verified</span>
+            <span className="hint">{f.email_mode === "smtp" ? "With Gmail only the name before <…> is used; the address is always the Gmail account's." : "Resend test mode allows only onboarding@resend.dev until your domain is verified"}</span>
           </div>
           <div className="field">
             <label htmlFor="demo">Demo: deliver every email to</label>

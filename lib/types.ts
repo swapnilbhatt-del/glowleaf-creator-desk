@@ -12,7 +12,7 @@ export interface Settings {
   id: number;
   reminder_minutes: number;
   close_minutes: number;
-  email_mode: "record" | "resend";
+  email_mode: "record" | "resend" | "smtp";
   from_address: string;
   demo_redirect: string | null;
   inbound_domain: string | null;

@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { db, must } from "@/lib/db";
-import { getSettings } from "@/lib/mailer";
+import { getSettings, gmailFrom, smtpReady } from "@/lib/mailer";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const s = await getSettings();
-  return NextResponse.json({ ...s, ai: !!process.env.ANTHROPIC_API_KEY, resendKey: !!process.env.RESEND_API_KEY });
+  return NextResponse.json({ ...s, ai: !!process.env.ANTHROPIC_API_KEY, resendKey: !!process.env.RESEND_API_KEY, gmail: smtpReady() ? gmailFrom(s) : null });
 }
 
 export async function POST(req: Request) {
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const patch = {
     reminder_minutes: int(b.reminder_minutes, cur.reminder_minutes),
     close_minutes: int(b.close_minutes, cur.close_minutes),
-    email_mode: b.email_mode === "resend" ? "resend" : "record",
+    email_mode: b.email_mode === "resend" || b.email_mode === "smtp" ? b.email_mode : "record",
     from_address: String(b.from_address ?? cur.from_address).trim() || cur.from_address,
     demo_redirect: String(b.demo_redirect ?? "").trim() || null,
     inbound_domain: String(b.inbound_domain ?? "").trim().replace(/^@/, "") || null,

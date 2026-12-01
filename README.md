@@ -52,6 +52,7 @@ The database schema lives in `supabase/schema.sql`. Apply it once to a new Supab
 | `APP_URL` | recommended | Public URL, used in escalation emails |
 | `ANTHROPIC_API_KEY` | no | Claude reads replies; keyword rules otherwise |
 | `RESEND_API_KEY` | no | Needed when Email mode is "Send through Resend" |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | no | Gmail account and app password, for "Send through Gmail" (reaches any address, about 500 emails a day) |
 
 ### The once-a-minute check
 
