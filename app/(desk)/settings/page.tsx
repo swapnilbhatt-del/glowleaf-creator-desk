@@ -40,7 +40,7 @@ export default function SettingsPage() {
       {node}
       <div>
         <h1 style={{ fontSize: 30 }}>Timing and email</h1>
-        <p className="muted" style={{ margin: "6px 0 0" }}>How long the desk waits before following up, and how emails leave.</p>
+        <p className="muted" style={{ margin: "6px 0 0" }}>How long CollabFlow waits before following up, and how emails leave.</p>
       </div>
 
       <section className="card card-pad">
@@ -111,7 +111,7 @@ export default function SettingsPage() {
             <div className="field">
               <label>Replies from your Gmail inbox</label>
               <span className="hint">
-                Every minute the desk reads creator replies to its emails in {f.gmail.replace(/^.*</, "").replace(">", "")}, and continues each negotiation on its own. Your emails stay unread and untouched.
+                Every minute CollabFlow reads creator replies to its emails in {f.gmail.replace(/^.*</, "").replace(">", "")}, and continues each negotiation on its own. Your emails stay unread and untouched.
                 {f.inbox_checked_at ? ` Last checked ${ago(f.inbox_checked_at)}: ${f.inbox_status ?? "ok"}.` : " Not checked yet."}
               </span>
             </div>

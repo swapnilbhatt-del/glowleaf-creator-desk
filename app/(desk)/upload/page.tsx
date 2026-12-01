@@ -102,7 +102,7 @@ export default function UploadPage() {
           </div>
         </section>
         <section className="card card-pad">
-          <div className="card-h"><h3>How the desk negotiates</h3></div>
+          <div className="card-h"><h3>How CollabFlow negotiates</h3></div>
           <div className="stack" style={{ gap: 14 }}>
             {HOW.map(([t, s], i) => (
               <div className="row" key={t} style={{ alignItems: "flex-start" }}>

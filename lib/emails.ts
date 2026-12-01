@@ -245,7 +245,7 @@ Their reply:
 ${reply.trim()}
 ----
 
-The desk has NOT agreed to or refused these terms. The creator was told you'll get back to them. Nothing more will be sent to them automatically.
+CollabFlow has NOT agreed to or refused these terms. The creator was told you'll get back to them. Nothing more will be sent to them automatically.
 
 Open in dashboard: ${appUrl}`,
   };

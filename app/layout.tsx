@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { Fraunces, Manrope } from "next/font/google";
+import { Manrope, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const serif = Fraunces({ subsets: ["latin"], variable: "--font-serif", weight: ["500", "600", "700"] });
+const serif = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-serif", weight: ["600", "700", "800"] });
 const sans = Manrope({ subsets: ["latin"], variable: "--font-sans", weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
-  title: "Glowleaf Creator Desk",
-  description: "Invite creators, negotiate within approved limits, and report every deal.",
+  title: "CollabFlow · Glowleaf",
+  description: "CollabFlow: invite creators, negotiate within approved limits, and report every deal.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

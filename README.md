@@ -1,4 +1,4 @@
-# Glowleaf Creator Desk
+# CollabFlow (Glowleaf)
 
 Upload a creator list, and the desk emails every creator, negotiates their fee within your approved limits, escalates anything outside the brief, follows up once, and emails you one summary when every creator is accounted for.
 

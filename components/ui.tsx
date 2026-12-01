@@ -34,7 +34,7 @@ export function Ring({ counts, size = 132, label, sub, dark }: { counts: Record<
   let off = 0;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={BUCKETS.map((k) => `${STATUS_LABEL[k]} ${counts[k] ?? 0}`).join(", ")}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={dark ? "rgba(255,255,255,.14)" : "var(--surface-2)"} strokeWidth={12} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={dark ? "rgba(255,255,255,.22)" : "var(--surface-2)"} strokeWidth={12} />
       {total > 0 &&
         BUCKETS.map((k) => {
           const v = counts[k] ?? 0;
@@ -57,10 +57,10 @@ export function Ring({ counts, size = 132, label, sub, dark }: { counts: Record<
           off += len;
           return el;
         })}
-      <text x="50%" y="47%" textAnchor="middle" fontFamily="var(--serif)" fontSize={size / 5} fontWeight={600} fill={dark ? "var(--forest-ink)" : "var(--ink)"}>
+      <text x="50%" y="47%" textAnchor="middle" fontFamily="var(--serif)" fontSize={size / 5} fontWeight={600} fill={dark ? "var(--hero-ink)" : "var(--ink)"}>
         {label}
       </text>
-      <text x="50%" y="63%" textAnchor="middle" fontSize={11} fill={dark ? "var(--forest-ink)" : "var(--muted)"} opacity={0.75}>
+      <text x="50%" y="63%" textAnchor="middle" fontSize={11} fill={dark ? "var(--hero-ink)" : "var(--muted)"} opacity={0.75}>
         {sub}
       </text>
     </svg>

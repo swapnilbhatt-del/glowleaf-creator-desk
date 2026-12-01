@@ -158,7 +158,7 @@ export default function CreatorDrawer({
               <DecisionForm inv={inv} onDone={onSent} />
             </div>
           )}
-          <label className="small" htmlFor="sim"><b>Reply as {firstName(cr.name)}</b> <span className="muted">to test the desk without real email</span></label>
+          <label className="small" htmlFor="sim"><b>Reply as {firstName(cr.name)}</b> <span className="muted">to test CollabFlow without real email</span></label>
           {closed && <div className="muted small">This invitation is closed. Later replies are logged and nothing more is sent.</div>}
           <textarea id="sim" className="input" placeholder="Type what the creator writes back…" value={text} onChange={(e) => setText(e.target.value)} />
           {err && <div className="small" style={{ color: "var(--bad)" }}>{err}</div>}

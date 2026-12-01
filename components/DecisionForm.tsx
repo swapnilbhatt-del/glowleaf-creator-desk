@@ -19,7 +19,7 @@ export default function DecisionForm({ inv, onDone }: { inv: InvitationWithCreat
 
   const preview: Record<Action, string> = {
     approve: `Emails ${name} that ${terms} is approved and confirms the deal at ${inr(n)}.`,
-    offer: `Emails ${name} that ${terms} isn't possible, and offers ${inr(n)} on the brief as it stands. The desk takes it from there.`,
+    offer: `Emails ${name} that ${terms} isn't possible, and offers ${inr(n)} on the brief as it stands. CollabFlow takes it from there.`,
     decline: `Emails ${name} a polite no and closes this invite.`,
   };
 

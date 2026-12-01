@@ -21,7 +21,7 @@ const CRUMBS: [RegExp, string, string][] = [
   [/^\/reports\/cohorts/, "Reports", "Cohorts"],
   [/^\/reports/, "Reports", "Overview"],
   [/^\/upload/, "Campaigns", "New campaign"],
-  [/^\/settings/, "Desk", "Timing and email"],
+  [/^\/settings/, "Settings", "Timing and email"],
 ];
 
 export default function Shell({ children }: { children: React.ReactNode }) {
@@ -74,7 +74,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <Link href="/" className="brand">
           <span className="brand-mark">{Icon.leaf}</span>
           <span>
-            <div className="brand-name">Creator Desk</div>
+            <div className="brand-name">CollabFlow</div>
             <div className="brand-sub">Glowleaf Skincare</div>
           </span>
         </Link>
@@ -124,7 +124,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="pulse">
             <i className={alive === false ? "off" : ""} />
-            {alive === false ? "Desk check failed, retrying" : "Desk running, checks every minute"}
+            {alive === false ? "Check failed, retrying" : "CollabFlow is running, checks every minute"}
           </div>
         </div>
       </aside>

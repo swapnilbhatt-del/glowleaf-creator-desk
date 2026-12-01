@@ -48,7 +48,7 @@ export default function CampaignControls({ campaign, open, onDone }: { campaign:
             <h3 style={{ fontSize: 20, marginBottom: 8 }}>Close {campaign.name} now?</h3>
             <p className="small" style={{ margin: "0 0 12px" }}>
               {open
-                ? `${open} creator${open === 1 ? " is" : "s are"} still in conversation. They’ll be marked “Closed early by you” and the desk stops emailing them.`
+                ? `${open} creator${open === 1 ? " is" : "s are"} still in conversation. They’ll be marked “Closed early by you” and CollabFlow stops emailing them.`
                 : "Nobody is still in conversation."}{" "}
               Confirmed deals and decisions waiting on you stay as they are. The summary goes to {campaign.manager_email}.
             </p>
