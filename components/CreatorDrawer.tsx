@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { countShort, dateTime, firstName, inr, inrShort, pct } from "@/lib/format";
 import type { Campaign, DeskEvent, InvitationWithCreator, Message } from "@/lib/types";
 import { TERMINAL } from "@/lib/types";
+import DecisionForm from "./DecisionForm";
 import { Avatar, Status } from "./ui";
 
 const KIND_LABEL: Record<string, string> = {
@@ -14,6 +15,7 @@ const KIND_LABEL: Record<string, string> = {
   confirm: "Confirmation",
   clarify: "Clarification",
   holding: "Holding reply",
+  offer: "Your offer without the extra terms",
   escalation: "Escalation to manager",
   reply: "Creator reply",
 };
@@ -149,6 +151,12 @@ export default function CreatorDrawer({
         </div>
 
         <div className="drawer-f">
+          {inv.status === "needs_you" && (
+            <div className="decision" style={{ marginBottom: 6 }}>
+              <b className="small">Your decision: {inv.reason}</b>
+              <DecisionForm inv={inv} onDone={onSent} />
+            </div>
+          )}
           <label className="small" htmlFor="sim"><b>Reply as {firstName(cr.name)}</b> <span className="muted">to test the desk without real email</span></label>
           {closed && <div className="muted small">This invitation is closed. Later replies are logged and nothing more is sent.</div>}
           <textarea id="sim" className="input" placeholder="Type what the creator writes back…" value={text} onChange={(e) => setText(e.target.value)} />

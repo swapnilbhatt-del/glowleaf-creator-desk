@@ -9,7 +9,11 @@ Next.js 16 on Vercel, Supabase Postgres, optional Claude for reading replies and
 1. Each creator is invited at their **standard fee**.
 2. A fee **up to the approved max** is agreed, then the desk waits for an explicit yes.
 3. Above the max: **one counter at the max**, then a polite no.
-4. Exclusivity, ad usage, advance payment or anything else outside the brief goes to **you** (an escalation email, plus a holding reply to the creator). It is never agreed or refused for you.
+4. Exclusivity, ad usage, advance payment or anything else outside the brief goes to **you** (an escalation email, plus a holding reply to the creator). It is never agreed or refused for you. From **Your decisions** on the dashboard you can:
+   - **Approve terms** at a fee you set, which confirms the deal,
+   - **Offer without them** at a fee, which puts the creator back into the normal negotiation (reopening the campaign if needed, with an updated summary when it closes again), or
+   - **Decline**, which sends a polite no.
+   Each choice emails the creator, with an optional note from you.
 5. "Stop emailing me" puts the creator on a do-not-email list.
 6. An unclear reply gets one clarification; a second unclear reply counts as no.
 7. Silence gets one reminder, then the invite is marked no response (timing under **Timing and email**).

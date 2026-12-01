@@ -246,6 +246,56 @@ export async function handleReply(invitationId: string, text: string, from: stri
   return { decision, parsed };
 }
 
+// ---------------------------------------------------------------- manager decisions
+
+export type DecideAction = "approve" | "offer" | "decline";
+
+/**
+ * The manager settles a "Needs you" invitation from the dashboard:
+ * approve the extra terms at a fee, offer the brief without them, or decline.
+ */
+export async function decide(invitationId: string, action: DecideAction, feeIn: number | null, note: string) {
+  const settings = await getSettings();
+  const { inv, campaign } = await loadInvitation(invitationId);
+  if (inv.status !== "needs_you") throw new DeskError("This creator isn't waiting on a decision any more.");
+  const cr = inv.creator;
+  const c = ctx(campaign, inv, cr);
+  const now = new Date().toISOString();
+  const terms = !inv.escalation_terms || inv.escalation_terms === "question" ? "the points you raised" : inv.escalation_terms;
+  const fee = Math.round(feeIn ?? inv.pending_fee ?? inv.offer);
+  if (action !== "decline" && (!Number.isFinite(fee) || fee <= 0)) throw new DeskError("Enter a fee above ₹0.");
+  const send = (email: E.Email) =>
+    sendEmail({ campaignId: campaign.id, invitationId: inv.id, to: cr.email, email, emailMode: campaign.email_mode, replyToken: inv.reply_token, settings });
+
+  let reason: string;
+  if (action === "approve") {
+    await send(E.approveTerms(c, fee, terms, note));
+    reason = `You approved ${terms} at ${inr(fee)}${fee > inv.max_fee ? `, above max ${inr(inv.max_fee)}` : ""}`;
+    await updateInvitation(inv.id, { status: "confirmed", agreed_fee: fee, offer: fee, pending_fee: null, reason, last_outbound_at: now, closed_at: now });
+  } else if (action === "decline") {
+    await send(E.declineTerms(c, terms, note));
+    reason = `You declined ${terms}`;
+    await updateInvitation(inv.id, { status: "declined", pending_fee: null, reason, last_outbound_at: now, closed_at: now });
+  } else {
+    await send(E.offerWithout(c, fee, terms, note));
+    reason = `You offered ${inr(fee)} without ${terms}; awaiting their yes`;
+    // Back into negotiation: the usual rules (counter, reminder, close) apply from here.
+    await updateInvitation(inv.id, {
+      status: "in_conversation", offer: fee, pending_fee: fee, escalation_terms: null, reason,
+      last_outbound_at: now, reminder_sent_at: null, closed_at: null,
+    });
+    if (campaign.status === "closed") {
+      must(await db().from("campaigns").update({ status: "running", closed_at: null }).eq("id", campaign.id));
+      await logEvent(campaign.id, null, "Campaign reopened while a creator reconsiders");
+    }
+  }
+  await logEvent(campaign.id, inv.id, `${cr.name}: ${reason}`);
+  await maybeClose(campaign.id, settings);
+  return { reason };
+}
+
+export class DeskError extends Error {}
+
 // ---------------------------------------------------------------- timers
 
 /** Sends due reminders, closes silent creators, and wraps up finished campaigns. Safe to call often. */
@@ -300,6 +350,8 @@ export async function tick() {
 async function maybeClose(campaignId: string, settings: Settings) {
   const invs = must(await db().from("invitations").select("*, creator:creators(*)").eq("campaign_id", campaignId)) as InvitationWithCreator[];
   if (!invs.length || invs.some((i) => !TERMINAL.includes(i.status))) return;
+  const before = must(await db().from("campaigns").select("summary_sent_at").eq("id", campaignId).single()) as { summary_sent_at: string | null };
+  const updated = !!before.summary_sent_at;
   const nowIso = new Date().toISOString();
   const claimed = must(
     await db().from("campaigns").update({ status: "closed", closed_at: nowIso, summary_sent_at: nowIso }).eq("id", campaignId).eq("status", "running").select("*"),
@@ -310,11 +362,11 @@ async function maybeClose(campaignId: string, settings: Settings) {
     campaignId,
     invitationId: null,
     to: campaign.manager_email,
-    email: { kind: "summary", subject: `Creator outreach summary: ${campaign.name}`, body: summaryText(campaign, invs) },
+    email: { kind: "summary", subject: `${updated ? "Updated creator" : "Creator"} outreach summary: ${campaign.name}`, body: summaryText(campaign, invs) },
     emailMode: campaign.email_mode,
     settings,
   });
-  await logEvent(campaignId, null, `Summary emailed to ${campaign.manager_email}`);
+  await logEvent(campaignId, null, `${updated ? "Updated summary" : "Summary"} emailed to ${campaign.manager_email}`);
 }
 
 export function summaryText(campaign: Campaign, invs: InvitationWithCreator[]): string {

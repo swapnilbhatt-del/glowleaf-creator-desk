@@ -7,6 +7,7 @@ import {
 import type { InvitationWithCreator } from "@/lib/types";
 import { Avatar, BUCKETS, download, Icon, Ring, Status, STATUS_COLOR, useJson, useToast } from "@/components/ui";
 import CreatorDrawer from "@/components/CreatorDrawer";
+import DecisionForm from "@/components/DecisionForm";
 
 const ORDER: Record<string, number> = { needs_you: 0, in_conversation: 1, invited: 1, confirmed: 2, declined: 3, no_response: 4 };
 
@@ -188,9 +189,10 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
                   <div className="small">{i.reason}</div>
                   <div className="row small"><span>On table <b className="num">{inr(i.offer)}</b></span><span className="muted">·</span><span>Max <b className="num">{inr(i.max_fee)}</b></span></div>
                   {i.last_reply && <div className="quote small">{i.last_reply}</div>}
-                  <div className="row">
-                    <button className="btn" onClick={() => setOpenId(i.id)}>Open conversation</button>
-                    <a className="btn forest" href={`mailto:${i.creator.email}?subject=${encodeURIComponent(`[${i.invite_code}] Re: ${c.name}`)}`}>Reply to {firstName(i.creator.name)}</a>
+                  <DecisionForm inv={i} onDone={() => { reload(); toast(`Sent to ${firstName(i.creator.name)}`); }} />
+                  <div className="row small" style={{ gap: 12 }}>
+                    <button className="btn ghost" style={{ padding: 0 }} onClick={() => setOpenId(i.id)}>Open conversation</button>
+                    <a className="muted" href={`mailto:${i.creator.email}?subject=${encodeURIComponent(`[${i.invite_code}] Re: ${c.name}`)}`}>or write to {firstName(i.creator.name)} yourself</a>
                   </div>
                 </article>
               ))}

@@ -158,6 +158,59 @@ ${SIGNOFF}`,
   };
 }
 
+function noteBlock(note?: string) {
+  return note?.trim() ? `\n${note.trim()}\n` : "";
+}
+
+/** Manager approved the out-of-brief terms. */
+export function approveTerms(c: Ctx, fee: number, terms: string, note?: string): Email {
+  return {
+    kind: "confirm",
+    subject: `[${c.code}] Confirmed: ${c.campaign} at ${inr(fee)}`,
+    body: `Hi ${firstName(c.creatorName)},
+
+Thanks for your patience. Our brand manager has approved your request (${terms}), so you're confirmed!
+${noteBlock(note)}
+${brief(c, `Agreed fee: ${inr(fee)}`)}
+
+Our brand manager will be in touch with the product and posting details.
+
+${SIGNOFF}`,
+  };
+}
+
+/** Manager can't agree to the terms but still wants the collaboration. */
+export function offerWithout(c: Ctx, fee: number, terms: string, note?: string): Email {
+  return {
+    kind: "offer",
+    subject: `[${c.code}] An update on ${c.campaign}`,
+    body: `Hi ${firstName(c.creatorName)},
+
+Thanks for your patience. We aren't able to include ${terms} for this campaign, but we'd still love to work with you on the brief as it stands.
+${noteBlock(note)}
+${brief(c, `Fee: ${inr(fee)}`)}
+
+If that works, reply "Yes" and we'll lock it in.
+
+${SIGNOFF}`,
+  };
+}
+
+/** Manager declined the terms and is closing the invite. */
+export function declineTerms(c: Ctx, terms: string, note?: string): Email {
+  return {
+    kind: "decline",
+    subject: `[${c.code}] Thank you, ${c.campaign}`,
+    body: `Hi ${firstName(c.creatorName)},
+
+Thanks for your patience. We aren't able to agree to ${terms} for this campaign, so we'll have to pass this time.
+${noteBlock(note)}
+We'd love to work together on a future campaign.
+
+${SIGNOFF}`,
+  };
+}
+
 export function escalation(
   c: Ctx & { creatorEmail: string; standard: number; max: number; offer: number },
   why: string,

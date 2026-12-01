@@ -15,7 +15,7 @@ const RULES = [
 const HOW = [
   ["Offers the standard fee", "Every creator is invited at their rate on file."],
   ["Agrees up to the approved max", "Above it, one counter at the max, then a polite no."],
-  ["Sends you anything outside the brief", "Exclusivity or ad usage is never agreed or refused for you."],
+  ["Sends you anything outside the brief", "Exclusivity or ad usage is never agreed or refused for you. Approve, offer without it, or decline from the dashboard."],
   ["Reports once", "One summary email when every creator is accounted for."],
 ];
 
